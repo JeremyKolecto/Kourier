@@ -4,6 +4,8 @@ Page locale pour livrer le service purchase : on coche les commits de `main` à 
 `release/purchase/X.Y.Z` par cherry-pick, puis la déploie en staging et en prod avec le workflow `Deploy ECS Service`.
 Chaque développeur le lance sur sa machine, avec son propre compte GitHub.
 
+![Kourier : la release en attente, staging et prod, les commits à livrer et les derniers déploiements](docs/screenshots/kourier.png)
+
 NestJS 12 (créé avec `nest new`), page React. Règles pour les agents dans `AGENTS.md`.
 
 ## Prérequis
