@@ -32,13 +32,13 @@ function Header() {
     // state runs the git fetch; the pending commits and the diffs read the refs it updates, so they come after.
     await queryClient.invalidateQueries({ queryKey: orpc.state.key() })
     await Promise.all(
-      [orpc.pending.key(), orpc.diff.key()].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      [orpc.pending.key(), orpc.diff.key(), orpc.jiraTickets.key()].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
     )
   }
 
   return (
     <header className="flex items-center justify-between">
-      <h1 className="text-xl font-semibold">Release purchase</h1>
+      <h1 className="text-xl font-semibold">Kourier</h1>
       <div className="flex items-center gap-3">
         {/* A load takes ~7 s and polling runs during a deploy: how old is what the page shows. */}
         <span className="text-sm text-muted-foreground">

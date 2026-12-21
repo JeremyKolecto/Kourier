@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { CommitList } from '@/components/commits'
 import { DeployDialog, RunStatus } from '@/components/deployments'
 import { ErrorAlert } from '@/components/error-alert'
+import { ProdJira } from '@/components/jira-tickets'
 import { ExternalLink } from '@/components/external-link'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -265,6 +266,7 @@ function ProdCard({ prod, busy, loading }: ProdCardProps) {
       <CardContent className="flex flex-1 flex-col gap-3">
         <Version branch={prod?.deployed?.headBranch} loading={loading} unknown={prod?.deployed === null} />
         {prod && <LatestRun env="prod" deploys={prod} />}
+        {prod && <ProdJira prod={prod} />}
         {prod && (
           <div className="mt-auto">
             <OtherVersionButton

@@ -59,9 +59,11 @@ export class DeploymentsService {
 }
 
 function envDeploys(runs: DeployRun[], env: DeployEnv): EnvDeploys {
-  const envRuns = runs.filter((run) => run.env === env);
+  const successes = runs.filter((run) => run.env === env && run.conclusion === 'success');
+  const deployed = successes[0] ?? null;
   return {
-    deployed: envRuns.find((run) => run.conclusion === 'success') ?? null,
-    latest: envRuns[0] ?? null,
+    deployed,
+    latest: runs.find((run) => run.env === env) ?? null,
+    previous: successes.find((run) => run.headBranch !== deployed?.headBranch)?.headBranch ?? null,
   };
 }

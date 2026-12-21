@@ -7,6 +7,8 @@ describe('Kourier (e2e)', () => {
 
   beforeAll(async () => {
     process.env.KOLECTO_DIR = '/nonexistent';
+    delete process.env.JIRA_EMAIL;
+    delete process.env.JIRA_API_TOKEN;
     const { AppModule } = await import('../src/app.module.js');
     app = await NestFactory.create(AppModule, { logger: false });
     await app.init();
@@ -31,6 +33,23 @@ describe('Kourier (e2e)', () => {
     expect(res.status).toBe(404);
     expect(res.headers['content-type']).toMatch(/^application\/json/);
     expect(res.body.message).toBe('Cannot GET /api/x');
+  });
+
+  it('answers that Jira is not configured without JIRA_EMAIL / JIRA_API_TOKEN', async () => {
+    const res = await request(app.getHttpServer()).get(
+      '/api/jira/tickets?base=release/purchase/1.0.0&head=release/purchase/1.0.1',
+    );
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ configured: false });
+  });
+
+  it('refuses the Jira update when Jira is not configured', async () => {
+    const res = await postJson(
+      '/api/jira/release',
+      JSON.stringify({ base: 'release/purchase/1.0.0', head: 'release/purchase/1.0.1' }),
+    );
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('Jira non configuré : ajoutez JIRA_EMAIL et JIRA_API_TOKEN');
   });
 
   it('answers 400 to an invalid branch in the query', async () => {

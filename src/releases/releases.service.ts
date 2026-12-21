@@ -4,10 +4,8 @@ import { DeploymentsService } from '../deployments/deployments.service.js';
 import { GitService } from '../git/git.service.js';
 import type { Commit } from '../git/git.schemas.js';
 import { dropShipped, nextVersion, sortReleaseBranches } from './release-rules.js';
-import { RELEASE_PREFIX } from './releases.schemas.js';
+import { PURCHASE_PATH, RELEASE_PREFIX } from './releases.schemas.js';
 import type { CreateRelease, CreateReleaseOutcome, ReleaseDiff } from './releases.schemas.js';
-
-const PURCHASE = 'services/purchase';
 
 interface CherryPickConflict {
   sha: string;
@@ -36,7 +34,7 @@ export class ReleasesService {
   }
 
   pending(base: string): Promise<Commit[]> {
-    return this.pendingTouching(base, [PURCHASE]);
+    return this.pendingTouching(base, [PURCHASE_PATH]);
   }
 
   async diff(base: string, head: string): Promise<ReleaseDiff> {

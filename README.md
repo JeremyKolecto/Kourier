@@ -6,7 +6,7 @@ Chaque développeur le lance sur sa machine, avec son propre compte GitHub.
 
 ![Kourier : la release en attente, staging et prod, les commits à livrer et les derniers déploiements](docs/screenshots/kourier.png)
 
-NestJS 12 (créé avec `nest new`), page React. Règles pour les agents dans `AGENTS.md`.
+Règles pour les agents dans `AGENTS.md`.
 
 ## Prérequis
 
@@ -16,6 +16,9 @@ NestJS 12 (créé avec `nest new`), page React. Règles pour les agents dans `AG
   `.github/workflows`.
 - Un clone de kolecto dont le remote `origin` est `kolecto/kolecto`. Par défaut, Kourier le cherche dans
   `~/Developer/kolecto`.
+- Pour la mise à jour de Jira (facultatif) : un jeton API Jira, créé sur
+  https://id.atlassian.com/manage-profile/security/api-tokens, dans `JIRA_EMAIL` et `JIRA_API_TOKEN`. Sans eux,
+  Kourier ne touche pas à Jira.
 
 Pas besoin de clé SSH : git passe en HTTPS avec le token de `gh`. Kourier utilise toujours le compte de
 `gh auth login` et ignore `GITHUB_TOKEN` / `GH_TOKEN`, que le `.npmrc` de kolecto lit pour les paquets npm.
@@ -33,6 +36,8 @@ Ouvrir http://127.0.0.1:4321.
 |---|---|---|
 | `KOLECTO_DIR` | `~/Developer/kolecto` | Le clone kolecto dans lequel Kourier lance git et gh |
 | `PORT` | `4321` | Le port de Kourier |
+| `JIRA_EMAIL` | aucun | L'e-mail de votre compte Jira (kolecto-ca.atlassian.net) |
+| `JIRA_API_TOKEN` | aucun | Votre jeton API Jira |
 
 Exemple : `KOLECTO_DIR=~/code/kolecto pnpm start`.
 
@@ -46,10 +51,12 @@ Exemple : `KOLECTO_DIR=~/code/kolecto pnpm start`.
    « Passer X en staging » lance le déploiement.
 4. **Staging** : une fois le déploiement réussi, « Passer X en prod… » ouvre un récapitulatif. Il faut retaper le
    numéro de version pour activer le bouton. Le bouton n'est disponible que si le dernier déploiement staging a réussi.
-5. **Autre version…** (cartes Staging et Prod) déploie n'importe quelle release : retour arrière, redéploiement.
+5. **Jira** : le récapitulatif prod liste aussi les tickets Jira qui passeront en Released. Une fois la prod
+   réussie, la carte Prod met Jira à jour toute seule (voir plus bas).
+6. **Autre version…** (cartes Staging et Prod) déploie n'importe quelle release : retour arrière, redéploiement.
    Le récapitulatif prod signale une version qui n'est pas celle en staging, et liste les commits que la prod
    perdrait en cas de retour arrière.
-6. **Derniers déploiements** suit les runs GitHub. La page se rafraîchit toute seule toutes les 10 s pendant un
+7. **Derniers déploiements** suit les runs GitHub. La page se rafraîchit toute seule toutes les 10 s pendant un
    déploiement.
 
 Entre deux cartes, `+N` compte les commits que la carte de gauche ajoute à celle de droite.
@@ -129,6 +136,31 @@ Garde-fous :
 - « Passer en prod » n'est proposé que si le dernier déploiement staging a réussi ;
 - la page ne lance qu'un déploiement à la fois par environnement.
 
+### Jira
+
+Quand une release est en prod, ses tickets reçoivent la version `purchase-X.Y.Z` (champ « Versions corrigées ») et
+passent en Released.
+
+- **Les tickets** : ceux des commits qui modifient `services/purchase` et que la release ajoute à la version
+  d'avant en prod. Le `+N` compte tout l'historique de la branche ; Jira n'en garde que le service déployé sur l'ECS.
+  La clé (`DEP-1101`) est cherchée dans le titre et le message du commit, puis dans le nom de branche et le titre de
+  sa PR. Jamais dans la description de la PR.
+- **Tickets DEP** : chaque ticket passe en Released (sauf s'il est Annulé), puis reçoit la version, sans perdre ses
+  autres versions. La version est créée si besoin, et marquée livrée à la date du jour quand tous les tickets l'ont.
+  Un ticket qui a déjà la version n'est plus touché, même si quelqu'un le ressort de Released.
+- **Tickets des autres projets (BUG…)** : pas de version, seulement le statut. Kourier ne passe en Released que les
+  tickets en « Terminé / Next release » ; les autres (un bug rouvert, par exemple) restent où ils sont, marqués
+  « Non déplacé ».
+- **Quand** : la carte Prod le fait dès qu'elle voit des tickets à mettre à jour pour la version en prod, une fois par
+  chargement de la page. Si la page était fermée à la fin du déploiement, c'est fait à la prochaine ouverture. En cas
+  d'erreur (droits, jeton expiré), « Réessayer » relance.
+- **Garde-fou** : le serveur n'accepte que la version en prod et celle d'avant, lues dans les runs GitHub.
+- **Retour arrière** : la version déployée n'ajoute aucun commit, donc aucun ticket ne bouge.
+- Au premier lancement avec un jeton, la version déjà en prod est traitée comme les autres.
+
+Kourier relit l'état de chaque ticket dans Jira avant d'agir, et agit avec votre compte : l'historique des tickets
+montre qui a livré. Créer la version demande le droit « Gérer les versions » dans DEP.
+
 ### Ce que Kourier fait sur votre machine et sur GitHub
 
 - Dans le clone kolecto : `git fetch --prune`, qui met à jour les branches distantes sans toucher aux branches
@@ -175,8 +207,9 @@ L'API, `src/` : un dossier par fonctionnalité, chacun avec son module Nest (`ap
 |---|---|
 | `releases/` | `state`, `pending`, `diff`, `createRelease` : commits à livrer, diff, création d'une branche. `release-rules.ts` contient les règles pures (versions, commits déjà livrés) |
 | `deployments/` | `deploy` : lance le workflow de déploiement (la prod exige la version retapée) ; lit les runs pour `state` |
+| `jira/` | `jiraTickets`, `jiraRelease` : tickets d'une release et mise à jour de Jira. `jira-rules.ts` contient les règles pures (clés, nom de version), `jira.client.ts` l'API REST Jira |
 | `git/` | Toutes les commandes git, en méthodes nommées (`commitsToPick`, `cherryPick`, `conflictedFiles`…), et `gh`. Une commande qui échoue donne une erreur 500 avec son message |
-| `config.ts` | `KOLECTO_DIR`, validé au démarrage |
+| `config.ts` | `KOLECTO_DIR`, `JIRA_EMAIL`, `JIRA_API_TOKEN`, validés au démarrage |
 
 Chaque fonctionnalité garde ses schémas Zod dans `<feature>.schemas.ts` et ses tests unitaires à côté du code.
 
@@ -197,4 +230,4 @@ pnpm --filter web lint
 pnpm --filter web build   # vérifie les types puis construit
 ```
 
-Les tests n'ont pas besoin du clone kolecto.
+Les tests n'ont pas besoin du clone kolecto, ni de Jira.

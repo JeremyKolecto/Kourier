@@ -68,10 +68,25 @@ describe('DeploymentsService', () => {
   it('overview has no run before the first deploy', async () => {
     repo.gh.mockResolvedValue('[]');
     expect(await service.overview()).toEqual({
-      prod: { deployed: null, latest: null },
-      staging: { deployed: null, latest: null },
+      prod: { deployed: null, latest: null, previous: null },
+      staging: { deployed: null, latest: null, previous: null },
       runs: [],
     });
+  });
+
+  it('overview gives the branch each env ran before the deployed one', async () => {
+    repo.gh.mockResolvedValue(
+      JSON.stringify([
+        run('Trigger CD: services/purchase → prod', 'release/purchase/1.12.0', 'success'),
+        run('Trigger CD: services/purchase → prod', 'release/purchase/1.12.0', 'success'), // redeploy
+        run('Trigger CD: services/purchase → prod', 'release/purchase/1.11.2', 'failure'),
+        run('Trigger CD: services/purchase → prod', 'release/purchase/1.11.1', 'success'),
+        run('Trigger CD: services/purchase → staging', 'release/purchase/1.12.0', 'success'),
+      ]),
+    );
+    const overview = await service.overview();
+    expect(overview.prod.previous).toBe('release/purchase/1.11.1');
+    expect(overview.staging.previous).toBe(null);
   });
 
   it('deploys to staging without confirmation', async () => {
