@@ -30,6 +30,7 @@ export type DeployRun = z.infer<typeof deployRunSchema>;
 export const envDeploysSchema = z.object({
   deployed: deployRunSchema.nullable(),
   latest: deployRunSchema.nullable(),
+  previous: z.string().nullable(),
 });
 export type EnvDeploys = z.infer<typeof envDeploysSchema>;
 

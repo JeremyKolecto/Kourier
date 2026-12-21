@@ -8,6 +8,7 @@ import { experimental_RethrowHandlerPlugin as RethrowHandlerPlugin } from '@orpc
 import { join } from 'node:path';
 import { appConfig } from './config.js';
 import { DeploymentsModule } from './deployments/deployments.module.js';
+import { JiraModule } from './jira/jira.module.js';
 import { ReleasesModule } from './releases/releases.module.js';
 import { SameOriginGuard } from './same-origin.guard.js';
 
@@ -30,6 +31,7 @@ import { SameOriginGuard } from './same-origin.guard.js';
     }),
     ReleasesModule,
     DeploymentsModule,
+    JiraModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: SameOriginGuard }],
 })

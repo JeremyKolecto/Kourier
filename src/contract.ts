@@ -2,6 +2,7 @@ import { oc } from '@orpc/contract';
 import { z } from 'zod';
 import { deploymentsOverviewSchema, deploySchema } from './deployments/deployments.schemas.js';
 import { commitSchema } from './git/git.schemas.js';
+import { jiraTicketsSchema } from './jira/jira.schemas.js';
 import {
   bumpSchema,
   createReleaseOutcomeSchema,
@@ -43,6 +44,12 @@ export const contract = {
     .route({ method: 'POST', path: '/api/releases' })
     .input(createReleaseSchema)
     .output(createReleaseOutcomeSchema),
+
+  /** The Jira tickets of the commits `head` adds to `base`, against the version `head` gets in Jira. */
+  jiraTickets: oc.route({ method: 'GET', path: '/api/jira/tickets' }).input(diffQuerySchema).output(jiraTicketsSchema),
+
+  /** Gives the tickets of the prod release their version and moves them to Released. `head` must be prod's release. */
+  jiraRelease: oc.route({ method: 'POST', path: '/api/jira/release' }).input(diffQuerySchema).output(jiraTicketsSchema),
 
   /** Starts the deploy workflow. 202: GitHub Actions runs it; the page follows it by polling `state`. */
   deploy: oc.route({ method: 'POST', path: '/api/deploy', successStatus: 202 }).input(deploySchema),

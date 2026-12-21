@@ -3,6 +3,9 @@ import { commitSchema } from '../git/git.schemas.js';
 
 export const RELEASE_PREFIX = 'release/purchase/';
 
+/** The service this release deploys. Commits outside it are on the branch, and stay out of prod. */
+export const PURCHASE_PATH = 'services/purchase';
+
 export const RELEASE_BRANCH = /^release\/purchase\/(\d+)\.(\d+)\.(\d+)$/;
 
 export const releaseBranchSchema = z.string().regex(RELEASE_BRANCH, 'Branche de release invalide');

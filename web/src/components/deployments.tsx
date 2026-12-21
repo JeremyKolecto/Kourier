@@ -7,6 +7,7 @@ import type { RefObject } from 'react'
 import { CommitList } from '@/components/commits'
 import { ErrorAlert } from '@/components/error-alert'
 import { ExternalLink } from '@/components/external-link'
+import { ReleaseTicketsPreview } from '@/components/jira-tickets'
 import { VersionSelect } from '@/components/version-select'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -265,6 +266,7 @@ function ProdDeployForm({ branch, prod, staging, inputRef, deploying, error, onC
                   · <ExternalLink href={added.data.compareUrl}>Comparer</ExternalLink>
                 </p>
                 <CommitList commits={added.data.commits} />
+                <ReleaseTicketsPreview base={compare} head={branch} />
               </div>
             )}
             <div className="space-y-2">

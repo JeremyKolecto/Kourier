@@ -34,7 +34,7 @@ export function BlockedRelease({ outcome, selected, onAdd, onRetryWith }: Blocke
           <p className="text-muted-foreground">Aucun prérequis trouvé parmi les commits à livrer.</p>
         ) : (
           <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-medium">Probablement nécessaire avant :</p>
               <Button onClick={() => onRetryWith(outcome.suggestions.map((commit) => commit.sha))}>
                 Ajouter et réessayer
@@ -57,7 +57,7 @@ export function BlockedRelease({ outcome, selected, onAdd, onRetryWith }: Blocke
           <div className="flex flex-wrap items-center gap-1">
             <span className="text-muted-foreground">En conflit :</span>
             {outcome.files.map((file) => (
-              <code key={file} className="rounded border bg-background/70 px-1.5 py-0.5 text-sm">
+              <code key={file} className="rounded border bg-background/70 px-1.5 py-0.5 text-sm wrap-anywhere">
                 {file}
               </code>
             ))}

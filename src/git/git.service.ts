@@ -5,7 +5,8 @@ import { randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { appConfig } from '../config.js';
-import type { Commit } from './git.schemas.js';
+import { pullRequestSchema } from './git.schemas.js';
+import type { Commit, PullRequest } from './git.schemas.js';
 
 const LOG_FORMAT = '--format=%H%x1f%s%x1f%as%x1f%b%x1e';
 
@@ -55,8 +56,9 @@ export class GitService {
     return local || remote;
   }
 
-  async commitsBetween(from: string, to: string): Promise<Commit[]> {
-    return parseLog(await this.git(['log', LOG_FORMAT, `${from}..${to}`]));
+  async commitsBetween(from: string, to: string, paths: readonly string[] = []): Promise<Commit[]> {
+    const scope = paths.length > 0 ? ['--', ...paths] : [];
+    return parseLog(await this.git(['log', LOG_FORMAT, `${from}..${to}`, ...scope]));
   }
 
   async commitsToPick({ from, into, paths }: { from: string; into: string; paths: string[] }): Promise<Commit[]> {
@@ -107,6 +109,11 @@ export class GitService {
 
   async abortCherryPick(worktree: string): Promise<void> {
     await this.git(['cherry-pick', '--abort'], worktree).catch(() => undefined);
+  }
+
+  /** A PR's branch and title: the Jira key is usually in the branch name. */
+  async pullRequest(number: string): Promise<PullRequest> {
+    return pullRequestSchema.parse(JSON.parse(await this.gh(['pr', 'view', number, '--json', 'headRefName,title'])));
   }
 
   gh(args: string[]): Promise<string> {
